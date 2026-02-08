@@ -1,0 +1,6 @@
+# Core dependencies (Python standard library only for the main pipeline)
+# No external Python packages required - the pipeline uses subprocess
+# to invoke system tools (nfpm, objcopy, strip, dpkg-deb, rpm).
+
+# Development / testing
+pytest>=7.0

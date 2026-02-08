@@ -1,0 +1,38 @@
+#!/bin/sh
+# Post-installation script for clickhouse-keeper standalone package.
+# Creates the clickhouse system user/group and sets up directories.
+#
+# Reference: packages/clickhouse-keeper.postinstall in the ClickHouse repo.
+
+set -e
+
+CLICKHOUSE_USER="${CLICKHOUSE_USER:-clickhouse}"
+CLICKHOUSE_GROUP="${CLICKHOUSE_GROUP:-clickhouse}"
+
+# Create system group if it doesn't exist
+if ! getent group "${CLICKHOUSE_GROUP}" >/dev/null 2>&1; then
+    groupadd --system "${CLICKHOUSE_GROUP}"
+fi
+
+# Create system user if it doesn't exist
+if ! getent passwd "${CLICKHOUSE_USER}" >/dev/null 2>&1; then
+    useradd --system --group "${CLICKHOUSE_GROUP}" \
+        --no-create-home --shell /bin/false "${CLICKHOUSE_USER}"
+fi
+
+# Enable systemd service if available
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload || true
+    systemctl enable clickhouse-keeper || true
+elif command -v update-rc.d >/dev/null 2>&1; then
+    update-rc.d clickhouse-keeper defaults || true
+fi
+
+# Set up keeper directories
+KEEPER_CONFDIR="${KEEPER_CONFDIR:-/etc/clickhouse-keeper}"
+KEEPER_DATADIR="${KEEPER_DATADIR:-/var/lib/clickhouse-keeper}"
+KEEPER_LOGDIR="${KEEPER_LOGDIR:-/var/log/clickhouse-keeper}"
+
+mkdir -p "${KEEPER_CONFDIR}" "${KEEPER_DATADIR}" "${KEEPER_LOGDIR}"
+chown -R "${CLICKHOUSE_USER}:${CLICKHOUSE_GROUP}" \
+    "${KEEPER_CONFDIR}" "${KEEPER_DATADIR}" "${KEEPER_LOGDIR}" || true

@@ -1,0 +1,47 @@
+# nfpm definition for the standalone clickhouse-keeper package.
+# Provides a standalone ZooKeeper-compatible coordination service.
+# NOTE: This package conflicts with clickhouse-server, which bundles keeper.
+#
+# Reference: packages/clickhouse-keeper.yaml in the ClickHouse repo.
+
+name: "clickhouse-keeper"
+description: |
+  Static clickhouse-keeper binary
+    A stand-alone clickhouse-keeper package
+
+arch: "${DEB_ARCH}"
+platform: "linux"
+version: "${CLICKHOUSE_VERSION_STRING}"
+vendor: "ClickHouse Inc."
+homepage: "https://clickhouse.com"
+license: "Apache"
+section: "database"
+priority: "optional"
+maintainer: "ClickHouse Dev Team <packages+linux@clickhouse.com>"
+
+deb:
+  fields:
+    Source: clickhouse
+
+conflicts:
+- clickhouse-server
+suggests:
+- clickhouse-keeper-dbg
+
+contents:
+- src: root/etc/clickhouse-keeper/keeper_config.xml
+  dst: /etc/clickhouse-keeper/keeper_config.xml
+  type: config|noreplace
+- src: clickhouse-keeper.service
+  dst: /lib/systemd/system/clickhouse-keeper.service
+- src: root/usr/bin/clickhouse-keeper
+  dst: /usr/bin/clickhouse-keeper
+- src: clickhouse-keeper
+  dst: /usr/bin/clickhouse-keeper-client
+  type: symlink
+- src: clickhouse-keeper
+  dst: /usr/bin/clickhouse-keeper-converter
+  type: symlink
+
+scripts:
+  postinstall: ./clickhouse-keeper.postinstall

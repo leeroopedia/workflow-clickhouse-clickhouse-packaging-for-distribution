@@ -1,0 +1,47 @@
+# nfpm definition for the clickhouse-common-static package.
+# Contains the core monolithic ClickHouse binary.
+# This is the base package required by all other ClickHouse packages.
+#
+# Reference: packages/clickhouse-common-static.yaml in the ClickHouse repo.
+# Variables ${CLICKHOUSE_VERSION_STRING} and ${DEB_ARCH} are resolved
+# from environment variables at nfpm build time.
+
+name: "clickhouse-common-static"
+description: |
+  Common files for ClickHouse
+    ClickHouse is a column-oriented database management system
+    that allows generating analytical data reports in real time.
+    This package provides common files for both clickhouse server and client
+
+arch: "${DEB_ARCH}"
+platform: "linux"
+version: "${CLICKHOUSE_VERSION_STRING}"
+vendor: "ClickHouse Inc."
+homepage: "https://clickhouse.com"
+license: "Apache"
+section: "database"
+priority: "optional"
+maintainer: "ClickHouse Dev Team <packages+linux@clickhouse.com>"
+
+deb:
+  fields:
+    Source: clickhouse
+
+replaces:
+- clickhouse-common
+- clickhouse-server-base
+provides:
+- clickhouse-common
+- clickhouse-server-base
+suggests:
+- clickhouse-common-static-dbg
+
+contents:
+- src: root/usr/bin/clickhouse
+  dst: /usr/bin/clickhouse
+- src: root/usr/bin/clickhouse-extract-from-config
+  dst: /usr/bin/clickhouse-extract-from-config
+- src: root/usr/share/bash-completion/completions
+  dst: /usr/share/bash-completion/completions
+- src: root/usr/share/clickhouse
+  dst: /usr/share/clickhouse

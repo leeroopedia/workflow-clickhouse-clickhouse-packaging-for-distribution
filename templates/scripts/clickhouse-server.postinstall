@@ -1,0 +1,41 @@
+#!/bin/sh
+# Post-installation script for clickhouse-server package.
+# Creates the clickhouse system user/group, sets up directories,
+# and enables the systemd service.
+#
+# Reference: packages/clickhouse-server.postinstall in the ClickHouse repo.
+
+set -e
+
+CLICKHOUSE_USER="${CLICKHOUSE_USER:-clickhouse}"
+CLICKHOUSE_GROUP="${CLICKHOUSE_GROUP:-clickhouse}"
+CLICKHOUSE_CONFDIR="${CLICKHOUSE_CONFDIR:-/etc/clickhouse-server}"
+CLICKHOUSE_DATADIR="${CLICKHOUSE_DATADIR:-/var/lib/clickhouse}"
+CLICKHOUSE_LOGDIR="${CLICKHOUSE_LOGDIR:-/var/log/clickhouse-server}"
+
+# Run the built-in installer if available
+if command -v clickhouse >/dev/null 2>&1; then
+    clickhouse install \
+        --user "${CLICKHOUSE_USER}" \
+        --group "${CLICKHOUSE_GROUP}" \
+        --prefix "/" \
+        --config-path "${CLICKHOUSE_CONFDIR}" \
+        --data-path "${CLICKHOUSE_DATADIR}" \
+        --log-path "${CLICKHOUSE_LOGDIR}" \
+        --pid-path "/run/clickhouse-server" || true
+fi
+
+# Enable systemd service if systemd is available
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl daemon-reload || true
+    systemctl enable clickhouse-server || true
+elif command -v update-rc.d >/dev/null 2>&1; then
+    update-rc.d clickhouse-server defaults 19 19 || true
+fi
+
+# Set up keeper directories
+KEEPER_DATADIR="${KEEPER_DATADIR:-/var/lib/clickhouse/coordination}"
+KEEPER_LOGDIR="${KEEPER_LOGDIR:-/var/log/clickhouse-keeper}"
+
+mkdir -p "${KEEPER_DATADIR}" "${KEEPER_LOGDIR}"
+chown -R "${CLICKHOUSE_USER}:${CLICKHOUSE_GROUP}" "${KEEPER_DATADIR}" "${KEEPER_LOGDIR}" || true
